@@ -6,6 +6,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: unzip -o '*.zip'
+      - run: sed -i '/mc.player.swing/d' macekill-addon/src/main/java/com/example/macekill/MaceKill.java
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
