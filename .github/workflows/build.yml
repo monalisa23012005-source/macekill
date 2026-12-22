@@ -22,6 +22,39 @@ jobs:
               ('status(2);', 'status(bypass ? 12 : top.y - dest.y <= 22 ? 4 : (int) Math.ceil((top.y - dest.y) / 10) + 1);'),
               ('move(dest.add(0, 0.01, 0)); // upward', 'if (bypass && target.isAlive()) {\n                move(high);\n                move(dest);\n                mc.gameMode.attack(mc.player, target);\n            }\n            move(dest.add(0, 0.01, 0)); // upward'),
               ('mc.player.swing(InteractionHand.MAIN_HAND);', ''),
+              ('import net.minecraft.world.item.Items;', '''import net.minecraft.world.item.Items;
+          import net.minecraft.world.entity.player.Player;
+          import meteordevelopment.meteorclient.systems.friends.Friends;'''),
+              ('private final Deque<Runnable> steps', '''private final Setting<Boolean> noAim = sg.add(new BoolSetting.Builder()
+                  .name("no-aim").description("Hit the nearest target without looking.")
+                  .defaultValue(true).build());
+              private final Setting<Boolean> playersOnly = sg.add(new BoolSetting.Builder()
+                  .name("players-only").description("No-aim only picks players.")
+                  .defaultValue(true).build());
+              private final Deque<Runnable> steps'''),
+              ('private LivingEntity findTarget() {', '''private LivingEntity nearestTarget() {
+                  Vec3 start = mc.player.position();
+                  LivingEntity best = null;
+                  double bestDist = range.get();
+                  for (Entity e : mc.level.entitiesForRendering()) {
+                      if (e == mc.player || !(e instanceof LivingEntity living) || !living.isAlive()) continue;
+                      if (e instanceof Player p) {
+                          if (p.isCreative() || p.isSpectator() || !Friends.get().shouldAttack(p)) continue;
+                      } else if (playersOnly.get()) continue;
+                      Vec3 pos = e.position();
+                      double dist = start.distanceTo(pos);
+                      Vec3 flat = new Vec3(pos.x - start.x, 0, pos.z - start.z).normalize();
+                      Vec3 spot = dist <= 3 ? start : pos.subtract(flat.scale(1.5));
+                      if (dist < bestDist && clear(start, spot)) {
+                          bestDist = dist;
+                          best = living;
+                      }
+                  }
+                  return best;
+              }
+
+              private LivingEntity findTarget() {
+                  if (noAim.get()) return nearestTarget();'''),
           ]:
               assert code.count(old) == 1, old
               code = code.replace(old, new)
