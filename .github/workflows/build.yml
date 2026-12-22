@@ -13,14 +13,17 @@ jobs:
           java = root / 'java/com/example/macekill/MaceKill.java'
           code = java.read_text()
           for old, new in [
-              ('max(17).sliderRange(2, 17)', 'max(170).sliderRange(2, 170)'),
-              ('int h = height.get();', 'int h = 0;'),
-              ('while (h >= 2 && !clear(dest, dest.add(0, h, 0))) h--;',
-               'while (h < height.get() && clear(dest.add(0, h, 0), dest.add(0, h + 1, 0))) h++;'),
-              ('status(2);', 'status(top.y - dest.y <= 22 ? 4 : (int) Math.ceil((top.y - dest.y) / 10) + 1);'),
+              ('max(17).sliderRange(2, 17)', 'max(160).sliderRange(2, 160)'),
+              ('private final Deque<Runnable> steps', 'private final Setting<Boolean> totemBypass = sg.add(new BoolSetting.Builder()\n        .name("totem-bypass").description("Second, bigger hit to get past one totem.")\n        .defaultValue(true).build());\n    private final Deque<Runnable> steps'),
+              ('int h = height.get();', 'int h = 0;\n        int cap = totemBypass.get() ? 150 : height.get();'),
+              ('while (h >= 2 && !clear(dest, dest.add(0, h, 0))) h--;', 'while (h < cap && clear(dest.add(0, h, 0), dest.add(0, h + 1, 0))) h++;'),
+              ('Vec3 top = dest.add(0, h, 0);', 'boolean bypass = totemBypass.get() && h >= 150;\n        Vec3 top = dest.add(0, bypass ? 55 : Math.min(h, height.get()), 0);\n        Vec3 high = dest.add(0, h, 0);'),
+              ('// Up, down, smash', '// Up, down, smash\n        if (bypass) steps.add(() -> {});'),
+              ('status(2);', 'status(bypass ? 12 : top.y - dest.y <= 22 ? 4 : (int) Math.ceil((top.y - dest.y) / 10) + 1);'),
+              ('move(dest.add(0, 0.01, 0)); // upward', 'if (bypass && target.isAlive()) {\n                move(high);\n                move(dest);\n                mc.gameMode.attack(mc.player, target);\n            }\n            move(dest.add(0, 0.01, 0)); // upward'),
               ('mc.player.swing(InteractionHand.MAIN_HAND);', ''),
           ]:
-              assert old in code, old
+              assert code.count(old) == 1, old
               code = code.replace(old, new)
           java.write_text(code)
           mod = root / 'resources/fabric.mod.json'
